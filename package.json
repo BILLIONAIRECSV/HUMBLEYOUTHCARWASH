@@ -1,0 +1,1 @@
+{"name":"humble-youth-car-wash","private":true,"type":"module","scripts":{"test":"node --test test/"},"dependencies":{"@netlify/blobs":"^8.2.0"}}
