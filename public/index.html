@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Humble Youth Car Wash | Book online</title>
+<style>:root{--n:#0b3d6b;--a:#1aa3c7;--bg:#f4f9fc}*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:#12212e}header{background:var(--n);color:#fff;text-align:center;padding:3rem 1rem}h1{margin:0;font-size:clamp(1.8rem,6vw,3rem)}main{max-width:560px;margin:-1.5rem auto 3rem;padding:0 1rem}.k{background:#fff;border-radius:12px;padding:1.2rem;box-shadow:0 2px 12px #0001;margin-bottom:1rem}label{display:block;font-weight:600;margin-top:.8rem}input,select,textarea{width:100%;padding:.65rem;margin-top:.25rem;border:1px solid #b8c7d3;border-radius:8px;font:inherit}button{background:var(--n);color:#fff;border:0;border-radius:8px;padding:.75rem 1.2rem;font:inherit;cursor:pointer;width:100%;margin-top:1rem}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--a)}
+#T{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem}#T button{width:auto;margin:0;background:#fff;color:var(--n);border:1px solid var(--n);padding:.5rem .8rem}#T button.on{background:var(--n);color:#fff}.m{color:#a01b1b;min-height:1.4em}.ok{background:#e6f6ec;padding:1rem;border-radius:8px}</style></head><body>
+<header><h1>Humble Youth Car Wash</h1><p>Book your wash online</p></header><main>
+<div class="k" id="bk"><p>Loading...</p></div>
+<div class="k"><h2>Check a booking</h2><input id="lr" placeholder="Booking reference (HYCW-...)"><input id="lp" placeholder="Phone used to book" style="margin-top:.5rem"><button onclick="look()">Check status</button><p id="lo" class="m"></p></div></main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),M=n=>"$"+Number(n).toFixed(2);let C,time="";
+async function api(p,o){const r=await fetch("/api/"+p,o),j=await r.json();if(!r.ok)throw j;return j}
+async function init(){try{C=await api("config")}catch{return $("#bk").innerHTML="<p>Booking is temporarily unavailable. Please call us.</p>"}
+const b=C.business;if(!C.services.length)return $("#bk").innerHTML=`<h2>Online booking opens soon</h2><p>${b.phone?"Please call "+esc(b.phone)+" to book.":"Please check back shortly."}</p>`;
+$("#bk").innerHTML=`<h2>Book a wash</h2><label>Service<select id="sv" onchange="veh()">${C.services.map(s=>`<option value="${esc(s.id)}">${esc(s.name)} (${s.duration} min)</option>`).join("")}</select></label>
+<label>Vehicle<select id="vh" onchange="price();times()"></select></label><p><b id="pr"></b></p><label>Date<input type="date" id="dt" min="${C.today}" onchange="times()"></label>
+<label>Available times</label><div id="T"><small>Pick a date</small></div><label>Name<input id="nm" autocomplete="name"></label><label>Phone<input id="ph" type="tel" autocomplete="tel"></label><label>Email (optional)<input id="em" type="email"></label><label>Notes (optional)<textarea id="no" rows="2"></textarea></label>
+<button onclick="book()" id="bt">Request booking</button><p class="m" id="er"></p>`;veh()}
+const S=()=>C.services.find(s=>s.id===$("#sv").value);
+function veh(){const s=S();$("#vh").innerHTML=`<option value="car">Car / SUV</option>`+(s.truckPrice?`<option value="truck">Pickup truck</option>`:"");price();times()}
+function price(){const s=S();$("#pr").textContent="Price: "+M($("#vh").value==="truck"?s.truckPrice:s.price)}
+async function times(){time="";const d=$("#dt").value,T=$("#T");if(!d)return;try{const r=await api(`slots?date=${d}&service=${$("#sv").value}`);T.innerHTML=r.times.length?r.times.map(t=>`<button type="button" onclick="pick(this,'${t}')">${t}</button>`).join(""):"<small>No times available that day. Try another date.</small>"}catch{T.textContent="Could not load times."}}
+function pick(b,t){time=t;document.querySelectorAll("#T button").forEach(x=>x.classList.remove("on"));b.classList.add("on")}
+async function book(){$("#er").textContent="";if(!time)return $("#er").textContent="Please choose a date and time.";$("#bt").disabled=true;
+try{const r=await api("book",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({service:$("#sv").value,vehicle:$("#vh").value,date:$("#dt").value,time,name:$("#nm").value,phone:$("#ph").value,email:$("#em").value,notes:$("#no").value})});
+$("#bk").innerHTML=`<div class="ok"><h2>Request received</h2><p>Reference: <b>${r.ref}</b><br>${esc(r.serviceName)}<br>${r.date} at ${r.time}<br>Price: ${M(r.price)}</p><p>Status: pending. We will confirm your booking. Keep your reference.</p></div>`}
+catch(e){$("#er").textContent=e.error||"Something went wrong.";$("#bt").disabled=false;times()}}
+async function look(){try{const r=await api(`lookup?ref=${encodeURIComponent($("#lr").value.trim())}&phone=${encodeURIComponent($("#lp").value.trim())}`);$("#lo").style.color="#12212e";$("#lo").textContent=`${r.ref}: ${r.status}. ${r.serviceName}, ${r.date} at ${r.time}, ${M(r.price)}.`}catch(e){$("#lo").style.color="";$("#lo").textContent=e.error||"Error"}}
+init();
+</script></body></html>
